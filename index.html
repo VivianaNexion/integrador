@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integrador SIU Guaraní - Blackboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Estilo para botones deshabilitados */
+        button:disabled {
+            background-color: #f3f4f6 !important;
+            color: #9ca3af !important;
+            border-color: #d1d5db !important;
+            cursor: not-allowed !important;
+            pointer-events: none;
+        }
+
+        /* La página entera hace scroll, no solo la tabla */
+        body {
+            overflow-y: auto;
+            min-height: 100vh;
+            padding-bottom: 100px; /* Espacio para que la barra masiva no tape contenido */
+        }
+
+        /* Estilización de los encabezados fijos al hacer scroll en la página */
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+        
+        .sticky-filters {
+            position: sticky;
+            top: 68px; /* Altura del header principal */
+            z-index: 30;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-slate-900">
+
+    <!-- Header Principal -->
+    <header class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center shadow-lg sticky-header">
+        <div class="flex items-center gap-3">
+            <div class="bg-blue-600 p-2 rounded-lg">
+                <i class="fas fa-sync-alt"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold leading-none">Integrador SIU Guaraní - Blackboard</h1>
+                <p class="text-[10px] text-slate-400 uppercase tracking-widest mt-1">Panel de Gestión Académica</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <span class="text-sm text-slate-300 hidden md:inline">Usuario: <strong class="text-white">Admin_Sistemas</strong></span>
+            <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs border border-slate-600">
+                AS
+            </div>
+        </div>
+    </header>
+
+    <!-- Filtros de Búsqueda -->
+    <section class="bg-white border-b shadow-sm px-6 py-4 sticky-filters">
+        <div class="max-w-[1600px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                    <i class="fas fa-search"></i>
+                </span>
+                <input type="text" id="inputSearch" placeholder="Buscar por nombre..." 
+                    class="w-full pl-10 pr-3 py-2 border border-slate-200 rounded-md text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+            </div>
+            
+            <select id="filterUA" class="w-full px-3 py-2 border border-slate-200 rounded-md text-sm bg-slate-50 outline-none">
+                <option value="">Unidad Académica (Todas)</option>
+                <option value="Derecho">Facultad de Derecho</option>
+                <option value="Medicina">Facultad de Medicina</option>
+                <option value="Ingenieria">Facultad de Ingeniería</option>
+            </select>
+
+            <select id="filterPropuesta" class="w-full px-3 py-2 border border-slate-200 rounded-md text-sm bg-slate-50 outline-none">
+                <option value="">Propuesta Formativa (Todas)</option>
+                <option value="Abogacia">Abogacía</option>
+                <option value="Medicina">Medicina</option>
+                <option value="Sistemas">Ing. en Sistemas</option>
+            </select>
+
+            <select id="filterActividad" class="w-full px-3 py-2 border border-slate-200 rounded-md text-sm bg-slate-50 outline-none">
+                <option value="">Actividad (Todas)</option>
+                <option value="D1">Derecho Civil I</option>
+                <option value="A2">Anatomía II</option>
+                <option value="P1">Programación I</option>
+            </select>
+        </div>
+    </section>
+
+    <!-- Tabla Principal -->
+    <main class="px-6 py-4">
+        <div class="max-w-[1600px] mx-auto bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <table class="w-full border-collapse text-left">
+                <thead class="bg-slate-50 border-b border-slate-200">
+                    <tr>
+                        <th class="p-4 w-12 text-center">
+                            <input type="checkbox" id="checkAll" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                        </th>
+                        <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Comisión</th>
+                        <th class="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-center">Acciones Disponibles</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody" class="divide-y divide-slate-100">
+                    <!-- Se llena con JavaScript -->
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Barra de Acciones Masivas -->
+    <div id="bulkBar" class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 shadow-[0_-4px_10px_rgba(0,0,0,0.1)] transform translate-y-full transition-transform duration-300 z-50">
+        <div class="max-w-[1600px] mx-auto flex justify-between items-center px-2">
+            <div class="flex items-center gap-4">
+                <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold" id="selectedCountBadge">0</span>
+                <p class="text-sm font-medium text-slate-600">Comisiones seleccionadas</p>
+            </div>
+            <div class="flex gap-3">
+                <button id="cancelBulk" class="px-5 py-2 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors uppercase">
+                    Cancelar
+                </button>
+                <button class="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-all shadow-md uppercase flex items-center gap-2">
+                    <i class="fas fa-magic"></i> Sincronizar Selección
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA DE EJEMPLO (50 registros) ---
+        const comisionesRaw = [
+            "Abogacía Turno Mañana", "Medicina Sede Centro, 1A", "Ingeniería Química - Laboratorio", 
+            "Psicología Clínica IV - Tarde", "Derecho Penal II - Com 03", "Arquitectura Taller Vertical A", 
+            "Sistemas: Programación II", "Enfermería Comunitaria", "Contabilidad de Costos - Noche",
+            "Anatomía Humana II", "Física I - Sede Norte", "Matemática Discreta",
+            "Derecho Romano - Comisión B", "Medicina Preventiva", "Ingeniería de Software",
+            "Psicopatología I", "Derecho Laboral - Virtual", "Sociología Jurídica",
+            "Bioquímica Aplicada", "Álgebra Lineal - Aula 201"
+        ];
+
+        const comisiones = [];
+        for (let i = 0; i < 50; i++) {
+            const hasID = Math.random() > 0.4; 
+            comisiones.push({
+                id: i + 1,
+                nombre: `${comisionesRaw[i % comisionesRaw.length]} - G${i + 1}`,
+                siu_id: hasID ? `0${Math.floor(Math.random() * 5)}_${Math.floor(Math.random() * 999999)}_2026_${(i % 2) + 1}` : null
+            });
+        }
+
+        const tableBody = document.getElementById('tableBody');
+        const inputSearch = document.getElementById('inputSearch');
+        const checkAll = document.getElementById('checkAll');
+        const bulkBar = document.getElementById('bulkBar');
+        const selectedCountBadge = document.getElementById('selectedCountBadge');
+        const cancelBulk = document.getElementById('cancelBulk');
+
+        function render(data) {
+            tableBody.innerHTML = data.map(c => {
+                const tieneID = c.siu_id !== null;
+                return `
+                <tr class="hover:bg-slate-50 transition-colors group">
+                    <td class="p-4 text-center">
+                        <input type="checkbox" class="row-check w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                    </td>
+                    <td class="p-4">
+                        <div class="flex flex-col">
+                            <span class="text-sm font-semibold text-slate-800 group-hover:text-blue-700 transition-colors">
+                                ${c.nombre}
+                            </span>
+                            ${tieneID 
+                                ? `<span class="text-[11px] font-mono text-slate-400 mt-0.5">ID SIU: ${c.siu_id}</span>` 
+                                : `<span class="text-[10px] text-orange-600 font-bold mt-1 flex items-center gap-1">
+                                    <i class="fas fa-exclamation-triangle text-[9px]"></i> Curso en Campus no asignado aún
+                                   </span>`
+                            }
+                        </div>
+                    </td>
+                    <td class="p-4">
+                        <div class="flex justify-center items-center gap-2">
+                            <button ${tieneID ? 'disabled' : ''} 
+                                class="h-8 px-3 text-[10px] font-bold border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white rounded transition-all uppercase flex items-center gap-1">
+                                <i class="fas fa-plus"></i> Crear
+                            </button>
+
+                            <button class="h-8 px-3 text-[10px] font-bold border border-slate-300 text-slate-600 hover:bg-slate-100 rounded transition-all uppercase flex items-center gap-1">
+                                <i class="fas fa-copy"></i> Copiar
+                            </button>
+
+                            <button class="h-8 px-3 text-[10px] font-bold border border-emerald-600 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded transition-all uppercase flex items-center gap-1">
+                                <i class="fas fa-sync text-[8px]"></i> Sincro
+                            </button>
+
+                            <button ${tieneID ? 'disabled' : ''} 
+                                class="h-8 px-3 text-[10px] font-bold bg-blue-700 text-white hover:bg-blue-800 rounded shadow-sm transition-all uppercase flex items-center gap-1">
+                                <i class="fas fa-link"></i> Asignar
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.row-check').forEach(ck => {
+                ck.addEventListener('change', updateBulkBar);
+            });
+        }
+
+        function updateBulkBar() {
+            const selected = document.querySelectorAll('.row-check:checked');
+            const count = selected.length;
+            
+            if (count > 0) {
+                bulkBar.classList.remove('translate-y-full');
+                selectedCountBadge.innerText = count;
+            } else {
+                bulkBar.classList.add('translate-y-full');
+            }
+        }
+
+        checkAll.addEventListener('change', (e) => {
+            const checks = document.querySelectorAll('.row-check');
+            checks.forEach(c => c.checked = e.target.checked);
+            updateBulkBar();
+        });
+
+        cancelBulk.addEventListener('click', () => {
+            const checks = document.querySelectorAll('.row-check');
+            checks.forEach(c => c.checked = false);
+            checkAll.checked = false;
+            updateBulkBar();
+        });
+
+        inputSearch.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const filtered = comisiones.filter(c => c.nombre.toLowerCase().includes(term));
+            render(filtered);
+            checkAll.checked = false;
+            updateBulkBar();
+        });
+
+        render(comisiones);
+    </script>
+</body>
+</html>
